@@ -10,10 +10,11 @@
 ![Deepgram](https://img.shields.io/badge/Deepgram-Nova--3_%7C_Aura--2-13EF93?logoColor=black)
 ![Groq + Gemini](https://img.shields.io/badge/LLM-Groq_%2B_Gemini_Failover-F55036)
 ![Unit Tests](https://img.shields.io/badge/Unit_Tests-11%2F11_Passing-2ea44f)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-voxora--gilt.vercel.app-2dd4bf?logo=vercel&logoColor=white)](https://voxora-gilt.vercel.app/)
 
 <br />
 
-[Highlights](#key-highlights--topics) · [Architecture](#architecture) · [Benchmarks](#verified-benchmarks--evaluations) · [Tradeoffs](#engineering-tradeoffs) · [Quickstart](#local-development) · [Deployment](#deployment)
+[Live Demo](https://voxora-gilt.vercel.app/) · [Highlights](#key-highlights--topics) · [Architecture](#architecture) · [Benchmarks](#verified-benchmarks--evaluations) · [Tradeoffs](#engineering-tradeoffs) · [Quickstart](#local-development) · [Deployment](#deployment)
 
 </div>
 
