@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #090b0f;
+  --surface: #11151c;
+  --surface-elevated: #161b24;
+  --border: #202837;
+  --text: #eef2f7;
+  --muted: #8b97aa;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.12);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Override LiveKit BarVisualizer base colors to match studio theme */
+.lk-audio-bar-visualizer {
+  --lk-fg: #2dd4bf;
+  --lk-bg: transparent;
+  gap: 6px;
+}
+
+.lk-audio-bar {
+  background: rgba(45, 212, 191, 0.25);
+  border-radius: 9999px;
+  transition: height 110ms ease, background-color 140ms ease;
+}
+
+.lk-audio-bar[data-lk-highlighted="true"] {
+  background: #2dd4bf;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
+}
+
+/* Subtle dark scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #242e40 transparent;
+}
