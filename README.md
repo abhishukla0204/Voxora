@@ -25,7 +25,7 @@
 
 ## Demo
 
-**Sound on** — live walkthrough of semantic turn detection, adaptive barge-in, latency waterfall telemetry, and quote-verified grading. *(Also available in [1080p on YouTube](https://youtu.be/K-CpFIlKgr0).)*
+**Sound on** — live walkthrough of semantic turn detection, adaptive barge-in, latency waterfall telemetry, and quote-verified grading. *(Also available on [YouTube](https://youtu.be/K-CpFIlKgr0).)*
 
 https://github.com/user-attachments/assets/7941da7b-6280-4bee-b781-6645d5b5cbbc
 
@@ -241,12 +241,3 @@ lk agent deploy
 1. Import the repository in Vercel and set **Root Directory** to `web`.
 2. Add environment variables (`Production` & `Preview`): `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_AGENT_NAME=voxora`.
 3. Keep `DEEPGRAM_API_KEY`, `GROQ_API_KEY`, and `GEMINI_API_KEY` exclusively in LiveKit Cloud Secrets.
-
----
-
-## Roadmap
-
-- [ ] **Region-local inference benchmark:** Measure EOU and TTS TTFB deltas using regional STT/TTS endpoints vs. US routing.
-- [ ] **Automated audio replay eval:** Curated pause/filler/barge-in audio fixture set reporting false-interrupt rate across endpointing thresholds.
-- [ ] **Live coding / architecture scratchpad:** Stream code or diagram snapshots into `ProjectDeepDiveAgent` context for interactive system design probing.
-- [ ] **Cascaded vs. speech-to-speech comparison:** Toggle mode comparing `STT → LLM → TTS` against native speech-to-speech latency, cost, and tool-calling reliability.
