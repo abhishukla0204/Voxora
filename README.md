@@ -14,14 +14,7 @@
 
 <br />
 
-**Sound on** — live walkthrough of semantic turn detection, adaptive barge-in, latency waterfall telemetry, and quote-verified grading.
-
-
-https://github.com/user-attachments/assets/7941da7b-6280-4bee-b781-6645d5b5cbbc
-
-
-
-[Live Demo](https://voxora-gilt.vercel.app/) · [Highlights](#key-highlights--topics) · [Architecture](#architecture) · [Benchmarks](#verified-benchmarks--evaluations) · [Tradeoffs](#engineering-tradeoffs) · [Quickstart](#local-development) · [Deployment](#deployment)
+[Live Demo](https://voxora-gilt.vercel.app/) · [Demo Video](#demo) · [Highlights](#key-highlights--topics) · [Architecture](#architecture) · [Benchmarks](#verified-benchmarks--evaluations) · [Tradeoffs](#engineering-tradeoffs) · [Quickstart](#local-development) · [Deployment](#deployment)
 
 </div>
 
@@ -29,6 +22,12 @@ https://github.com/user-attachments/assets/7941da7b-6280-4bee-b781-6645d5b5cbbc
 
 > [!IMPORTANT]
 > **Built as a real-time Voice AI systems engineering project** — focused on the hard production problems behind conversational agents: thinking-pause endpointing, barge-in cancellation, deterministic multi-phase state control, bounded prompt-token memory, per-turn latency observability, and reproducible evaluation rather than a thin prompt wrapper.
+
+## Demo
+
+**Sound on** — live walkthrough of semantic turn detection, adaptive barge-in, latency waterfall telemetry, and quote-verified grading. *(Also available in [1080p on YouTube](https://youtu.be/K-CpFIlKgr0).)*
+
+https://github.com/user-attachments/assets/7941da7b-6280-4bee-b781-6645d5b5cbbc
 
 ## Key Highlights & Topics
 
