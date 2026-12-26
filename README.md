@@ -14,6 +14,13 @@
 
 <br />
 
+**Sound on** — live walkthrough of semantic turn detection, adaptive barge-in, latency waterfall telemetry, and quote-verified grading.
+
+
+https://github.com/user-attachments/assets/7941da7b-6280-4bee-b781-6645d5b5cbbc
+
+
+
 [Live Demo](https://voxora-gilt.vercel.app/) · [Highlights](#key-highlights--topics) · [Architecture](#architecture) · [Benchmarks](#verified-benchmarks--evaluations) · [Tradeoffs](#engineering-tradeoffs) · [Quickstart](#local-development) · [Deployment](#deployment)
 
 </div>
