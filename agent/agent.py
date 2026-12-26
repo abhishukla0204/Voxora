@@ -551,6 +551,10 @@ async def entrypoint(ctx: agents.JobContext) -> None:
 
     ctx.add_shutdown_callback(_on_shutdown)
 
+    await session.start(
+        room=ctx.room,
+        agent=IcebreakerAgent(state=state, recorder=recorder, publisher=publisher),
+    )
     publisher.emit(
         "phase_changed",
         {
@@ -559,10 +563,6 @@ async def entrypoint(ctx: agents.JobContext) -> None:
             "focus": state.focus_track,
             "difficulty": state.difficulty.value,
         },
-    )
-    await session.start(
-        room=ctx.room,
-        agent=IcebreakerAgent(state=state, recorder=recorder, publisher=publisher),
     )
 
 

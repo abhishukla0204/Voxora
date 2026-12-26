@@ -32,11 +32,15 @@ class TelemetryPublisher:
         room = self._room
         if room is None:
             return
-        local = getattr(room, "local_participant", None)
-        if local is None or not hasattr(local, "publish_data"):
-            return
-        # Skip silently when not connected (e.g., unit tests or console mode).
+        # Check connection state BEFORE accessing room.local_participant because
+        # livekit.rtc.Room.local_participant raises before the room connects.
         if hasattr(room, "isconnected") and callable(room.isconnected) and not room.isconnected():
+            return
+        try:
+            local = getattr(room, "local_participant", None)
+        except Exception:
+            return
+        if local is None or not hasattr(local, "publish_data"):
             return
 
         envelope = {

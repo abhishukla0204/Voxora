@@ -75,6 +75,27 @@ class TestPhase3MetricsAndTelemetry(unittest.TestCase):
         pub2.emit("phase_changed", {"phase": "wrap_up"})
         fake_disconnected.local_participant.publish_data.assert_not_called()
 
+        # Regression test: livekit.rtc.Room raises if local_participant is read before connect().
+        class UnconnectedRoom:
+            def isconnected(self) -> bool:
+                return False
+
+            @property
+            def local_participant(self):
+                raise RuntimeError("cannot access local participant before connecting")
+
+        TelemetryPublisher(UnconnectedRoom()).emit("phase_changed", {"phase": "icebreaker"})
+
+        class RaisingConnectedRoom:
+            def isconnected(self) -> bool:
+                return True
+
+            @property
+            def local_participant(self):
+                raise RuntimeError("cannot access local participant before connecting")
+
+        TelemetryPublisher(RaisingConnectedRoom()).emit("session_summary", {"summary": {}})
+
 
 class TestGraderFallback(unittest.TestCase):
     def test_falls_back_to_second_candidate_and_saves_transcript_first(self) -> None:
