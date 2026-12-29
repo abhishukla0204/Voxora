@@ -9,7 +9,7 @@
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![LiveKit Agents](https://img.shields.io/badge/LiveKit_Agents-1.9.7-00C7B7)
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=next.js&logoColor=white)
-![Deepgram](https://img.shields.io/badge/Deepgram-Nova--3_%7C_Aura--2-13EF93?logoColor=black)
+![Deepgram](https://img.shields.io/badge/Deepgram-Nova--3_%7C_Aura--2-E042FF?logoColor=black)
 ![Groq + Gemini](https://img.shields.io/badge/LLM-Groq_%2B_Gemini_Failover-F55036)
 ![Unit Tests](https://img.shields.io/badge/Unit_Tests-11%2F11_Passing-2ea44f)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-voxora--gilt.vercel.app-2dd4bf?logo=vercel&logoColor=white)](https://voxora-gilt.vercel.app/)
