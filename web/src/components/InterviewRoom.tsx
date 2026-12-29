@@ -15,7 +15,6 @@ import {
   Mic,
   MicOff,
   PhoneOff,
-  Sparkles,
 } from "lucide-react";
 import {
   Difficulty,
@@ -360,8 +359,14 @@ function InterviewStage({
         {/* Top Header */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#202837] bg-[#090b0f]/90 px-5 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-100">
-              <Sparkles className="h-4 w-4 text-teal-400" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+              <img
+                src="/logo.png"
+                alt="Voxora"
+                width={22}
+                height={22}
+                className="h-[22px] w-[22px] object-contain"
+              />
               Voxora
             </div>
             <span className="h-4 w-px bg-[#202837]" />

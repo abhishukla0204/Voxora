@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="logo/logo-without-name.png" alt="Voxora logo" width="88" />
+
 # Voxora
 
 **Real-time voice-first AI/ML mock interviewer with semantic turn detection, live latency waterfall telemetry, and quote-verified rubric grading.**
