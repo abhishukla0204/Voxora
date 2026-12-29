@@ -22,6 +22,7 @@ import {
   InterviewScorecard,
   LatencySummary,
   PHASE_STEPS,
+  ParsedResumeInfo,
   TelemetryEventLog,
   TranscriptEntry,
   TurnLatency,
@@ -110,6 +111,7 @@ function InterviewStage({
   const [llmCancelled, setLlmCancelled] = useState(0);
   const [interruptions, setInterruptions] = useState(0);
   const [fallbacks, setFallbacks] = useState(0);
+  const [resumeInfo, setResumeInfo] = useState<ParsedResumeInfo | null>(null);
   const [isGrading, setIsGrading] = useState(false);
 
   const summaryRef = useRef<LatencySummary | null>(null);
@@ -278,6 +280,16 @@ function InterviewStage({
       } else if (kind === "llm_availability_changed") {
         setFallbacks((n) => n + 1);
         pushEvent(kind, "LLM fallback triggered", "warn");
+      } else if (kind === "resume_parsed") {
+        const info = data as unknown as ParsedResumeInfo;
+        setResumeInfo(info);
+        const projCount = info.project_names?.length ?? 0;
+        const ktCount = info.keyterms_added?.length ?? 0;
+        pushEvent(
+          kind,
+          `Resume loaded (${projCount} projects, ${ktCount} STT keyterms)`,
+          "accent",
+        );
       } else if (kind === "grading_started") {
         setIsGrading(true);
         pushEvent(kind, "Grading transcript with Gemini…", "accent");
@@ -420,19 +432,29 @@ function InterviewStage({
               </div>
             )}
           </div>
-          <div className="mt-3 flex items-center gap-2 rounded-full border border-[#202837] bg-[#11151c] px-3.5 py-1 text-xs font-medium text-slate-200">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                isGrading
-                  ? "animate-pulse bg-amber-400"
-                  : agentState === "speaking"
-                    ? "bg-teal-400 shadow-[0_0_8px_rgba(45,212,191,0.8)]"
-                    : agentState === "thinking"
-                      ? "animate-pulse bg-sky-400"
-                      : "bg-emerald-400"
-              }`}
-            />
-            {statusLabel}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <div className="flex items-center gap-2 rounded-full border border-[#202837] bg-[#11151c] px-3.5 py-1 text-xs font-medium text-slate-200">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isGrading
+                    ? "animate-pulse bg-amber-400"
+                    : agentState === "speaking"
+                      ? "bg-teal-400 shadow-[0_0_8px_rgba(45,212,191,0.8)]"
+                      : agentState === "thinking"
+                        ? "animate-pulse bg-sky-400"
+                        : "bg-emerald-400"
+                }`}
+              />
+              {statusLabel}
+            </div>
+            {resumeInfo && (resumeInfo.project_names?.length ?? 0) > 0 && (
+              <span className="rounded-full border border-teal-400/30 bg-teal-400/10 px-3 py-1 text-[11px] font-mono-tabular text-teal-200">
+                Resume: {resumeInfo.project_names?.slice(0, 2).join(", ")}
+                {(resumeInfo.keyterms_added?.length ?? 0) > 0
+                  ? ` · +${resumeInfo.keyterms_added?.length} STT terms`
+                  : ""}
+              </span>
+            )}
           </div>
         </div>
 

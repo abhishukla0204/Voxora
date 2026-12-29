@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Activity,
   ArrowRight,
@@ -9,9 +9,13 @@ import {
   ChevronUp,
   Cpu,
   Eye,
+  FileText,
+  Loader2,
   Mic,
   ShieldCheck,
   Sparkles,
+  Upload,
+  X,
 } from "lucide-react";
 import { Difficulty, TRACK_PRESETS, TrackPreset } from "@/lib/types";
 
@@ -19,7 +23,7 @@ interface LobbyProps {
   onStart: (opts: {
     track: TrackPreset;
     difficulty: Difficulty;
-    resumeSummary: string;
+    resumeText: string;
   }) => Promise<void>;
   isStarting: boolean;
   error: string | null;
@@ -42,16 +46,73 @@ export function Lobby({ onStart, isStarting, error }: LobbyProps) {
   const [selectedId, setSelectedId] = useState<string>(TRACK_PRESETS[0].id);
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
   const [showContext, setShowContext] = useState(false);
-  const [resumeSummary, setResumeSummary] = useState("");
+  const [resumeText, setResumeText] = useState("");
+  const [resumeMeta, setResumeMeta] = useState<{
+    filename: string;
+    totalPages: number;
+    charCount: number;
+    truncated: boolean;
+  } | null>(null);
+  const [isParsingPdf, setIsParsingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeTrack =
     TRACK_PRESETS.find((t) => t.id === selectedId) ?? TRACK_PRESETS[0];
+
+  const handlePdfUpload = async (file: File) => {
+    setPdfError(null);
+    setIsParsingPdf(true);
+    setShowContext(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/resume", { method: "POST", body: formData });
+      const data = (await res.json()) as {
+        filename?: string;
+        totalPages?: number;
+        charCount?: number;
+        truncated?: boolean;
+        text?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.text) {
+        setResumeMeta(null);
+        setPdfError(
+          data.error ||
+            "Could not extract text from that PDF. Please paste your resume text below.",
+        );
+        return;
+      }
+      setResumeText(data.text);
+      setResumeMeta({
+        filename: data.filename || file.name,
+        totalPages: data.totalPages || 1,
+        charCount: data.charCount || data.text.length,
+        truncated: Boolean(data.truncated),
+      });
+    } catch {
+      setPdfError(
+        "Could not read that PDF. Please upload a text-based PDF or paste your resume text below.",
+      );
+    } finally {
+      setIsParsingPdf(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleClearResume = () => {
+    setResumeText("");
+    setResumeMeta(null);
+    setPdfError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const handleLaunch = async () => {
     await onStart({
       track: activeTrack,
       difficulty,
-      resumeSummary: resumeSummary.trim(),
+      resumeText: resumeText.trim(),
     });
   };
 
@@ -191,7 +252,15 @@ export function Lobby({ onStart, isStarting, error }: LobbyProps) {
               onClick={() => setShowContext((v) => !v)}
               className="flex w-full items-center justify-between text-xs font-medium text-slate-300 hover:text-teal-300"
             >
-              <span>Optional: Add a short project or resume blurb</span>
+              <span className="inline-flex items-center gap-2">
+                <FileText className="h-3.5 w-3.5 text-teal-400" />
+                Optional: Tailor to your resume (text PDF or paste)
+                {resumeText.trim().length > 0 && !showContext && (
+                  <span className="rounded-full border border-teal-400/30 bg-teal-400/10 px-2 py-0.5 text-[10px] font-mono-tabular text-teal-200">
+                    attached
+                  </span>
+                )}
+              </span>
               {showContext ? (
                 <ChevronUp className="h-4 w-4 text-slate-400" />
               ) : (
@@ -199,14 +268,83 @@ export function Lobby({ onStart, isStarting, error }: LobbyProps) {
               )}
             </button>
             {showContext && (
-              <textarea
-                value={resumeSummary}
-                onChange={(e) => setResumeSummary(e.target.value)}
-                maxLength={600}
-                rows={3}
-                placeholder="e.g., Built a hybrid BM25 + FAISS RAG pipeline over 25k technical PDFs, reranked with bge-reranker-base, evaluated recall@10 and p95 latency."
-                className="mt-2.5 w-full resize-none rounded-lg border border-[#202837] bg-[#090b0f] px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:border-teal-400/50 focus:outline-none"
-              />
+              <div className="mt-3 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handlePdfUpload(f);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={isParsingPdf}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#202837] bg-[#090b0f] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-teal-400/50 hover:text-teal-200 disabled:opacity-60"
+                  >
+                    {isParsingPdf ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-400" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5 text-teal-400" />
+                    )}
+                    {isParsingPdf ? "Reading PDF…" : "Upload text PDF"}
+                  </button>
+
+                  {resumeMeta && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-400/10 px-2.5 py-1 text-[11px] font-mono-tabular text-teal-200">
+                      {resumeMeta.filename} · {resumeMeta.totalPages}p ·{" "}
+                      {(resumeMeta.charCount / 1000).toFixed(1)} KB
+                      {resumeMeta.truncated ? " (trimmed)" : ""}
+                      <button
+                        type="button"
+                        onClick={handleClearResume}
+                        className="ml-0.5 text-teal-300/80 hover:text-white"
+                        aria-label="Remove resume"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )}
+
+                  {!resumeMeta && resumeText.trim().length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearResume}
+                      className="text-[11px] text-slate-400 hover:text-rose-300"
+                    >
+                      Clear text
+                    </button>
+                  )}
+                </div>
+
+                {pdfError && (
+                  <p className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+                    {pdfError}
+                  </p>
+                )}
+
+                <textarea
+                  value={resumeText}
+                  onChange={(e) => {
+                    setResumeText(e.target.value);
+                    if (resumeMeta) setResumeMeta(null);
+                  }}
+                  maxLength={8000}
+                  rows={4}
+                  placeholder="Paste your resume text (or a project summary) here — or upload a text-based PDF above (image/scanned PDFs aren't supported)."
+                  className="w-full resize-y rounded-lg border border-[#202837] bg-[#090b0f] px-3 py-2 text-xs leading-relaxed text-slate-200 placeholder:text-slate-500 focus:border-teal-400/50 focus:outline-none"
+                />
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>Processed in memory for this session — never stored.</span>
+                  <span className="font-mono-tabular">
+                    {resumeText.length}/8000
+                  </span>
+                </div>
+              </div>
             )}
           </div>
         </section>

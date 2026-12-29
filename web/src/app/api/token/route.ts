@@ -9,7 +9,10 @@ interface TokenRequestBody {
   focus?: string;
   difficulty?: string;
   resumeSummary?: string;
+  resumeText?: string;
 }
+
+const MAX_RESUME_CHARS = 8000;
 
 export async function POST(req: NextRequest) {
   const apiKey = process.env.LIVEKIT_API_KEY;
@@ -41,7 +44,10 @@ export async function POST(req: NextRequest) {
   )
     ? (body.difficulty as string).toLowerCase()
     : "intermediate";
-  const resumeSummary = (body.resumeSummary || "").slice(0, 600);
+  const resumeText = (body.resumeText || body.resumeSummary || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_RESUME_CHARS);
 
   const rand = crypto.randomUUID().slice(0, 8);
   const roomName = `voxora-${rand}`;
@@ -51,7 +57,7 @@ export async function POST(req: NextRequest) {
     role,
     focus,
     difficulty,
-    resume_summary: resumeSummary,
+    resume_text: resumeText,
   });
 
   const at = new AccessToken(apiKey, apiSecret, {

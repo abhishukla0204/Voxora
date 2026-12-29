@@ -33,11 +33,11 @@ export function VoxoraApp() {
   const handleStart = async ({
     track,
     difficulty,
-    resumeSummary,
+    resumeText,
   }: {
     track: TrackPreset;
     difficulty: Difficulty;
-    resumeSummary: string;
+    resumeText: string;
   }) => {
     setError(null);
     setIsStarting(true);
@@ -49,7 +49,7 @@ export function VoxoraApp() {
           role: track.role,
           focus: track.focus,
           difficulty,
-          resumeSummary,
+          resumeText,
         }),
       });
       const data = (await resp.json()) as {

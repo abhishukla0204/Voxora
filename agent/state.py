@@ -93,6 +93,7 @@ class InterviewState:
     role: str = "AI/ML Engineer"
     focus_track: str = ""
     resume_context: str = ""
+    resume_profile: Any | None = None
     phase: InterviewPhase = InterviewPhase.ICEBREAKER
     difficulty: Difficulty = Difficulty.INTERMEDIATE
     phase_history: list[str] = field(default_factory=lambda: [InterviewPhase.ICEBREAKER.value])
@@ -198,7 +199,11 @@ class InterviewState:
         ]
         if self.focus_track:
             lines.append(f"Focus track: {self.focus_track}")
-        if self.resume_context:
+        if self.resume_profile is not None and hasattr(self.resume_profile, "render_for_phase"):
+            phase_resume = self.resume_profile.render_for_phase(self.phase.value)
+            if phase_resume:
+                lines.append(phase_resume)
+        elif self.resume_context:
             lines.append(f"Candidate background: {self.resume_context[:350]}")
         if self.project_summary:
             lines.append(f"Project summary: {self.project_summary}")

@@ -92,6 +92,15 @@ export interface TelemetryEventLog {
   tone: "neutral" | "accent" | "warn" | "danger";
 }
 
+export interface ParsedResumeInfo {
+  candidate_name?: string;
+  source?: string;
+  project_names?: string[];
+  skills?: string[];
+  keyterms_added?: string[];
+  probe_topics?: string[];
+}
+
 export interface RubricCriterion {
   name: string;
   score: number;

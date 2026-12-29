@@ -42,6 +42,7 @@ from grader import GEMINI_OPENAI_BASE_URL, grade_interview
 from memory import prune_chat_context
 from metrics import LatencyRecorder
 from prompts import DEFAULT_ML_KEYTERMS, build_phase_instructions
+from resume import merge_keyterms, parse_resume_text
 from state import Difficulty, InterviewPhase, InterviewState, next_phase
 from telemetry import TelemetryPublisher
 
@@ -101,11 +102,15 @@ def _extract_message_text(msg: Any) -> str:
     return str(content or "")
 
 
-def _build_stt() -> deepgram.STT:
+def _build_stt(extra_keyterms: list[str] | None = None) -> deepgram.STT:
     model = os.getenv("DEEPGRAM_STT_MODEL", "nova-3").strip()
     kwargs: dict[str, Any] = {"model": model, "language": "en-US"}
     if "nova-3" in model:
-        kwargs["keyterm"] = DEFAULT_ML_KEYTERMS
+        kwargs["keyterm"] = merge_keyterms(
+            DEFAULT_ML_KEYTERMS,
+            extra_keyterms or [],
+            max_total=50,
+        )
     return deepgram.STT(**kwargs)
 
 
@@ -359,13 +364,26 @@ class IcebreakerAgent(BaseInterviewerAgent):
     phase = InterviewPhase.ICEBREAKER
 
     async def on_enter(self) -> None:
-        await self.session.generate_reply(
-            instructions=(
+        profile = self.state.resume_profile
+        if profile is not None and getattr(profile, "projects", None):
+            top = profile.projects[0]
+            name_hint = (
+                f"Greet {profile.candidate_name} warmly by name"
+                if profile.candidate_name
+                else "Greet the candidate warmly"
+            )
+            prompt = (
+                f"{name_hint} in one short sentence, mention you are Voxora running an "
+                f"AI/ML mock interview tailored to their resume, and ask them to briefly "
+                f"walk through their '{top.name}' project."
+            )
+        else:
+            prompt = (
                 "Greet the candidate warmly in one short sentence, mention you are Voxora "
                 "running an AI/ML engineering mock interview, and ask them to briefly describe "
                 "one ML or AI project they built and are proud of."
             )
-        )
+        await self.session.generate_reply(instructions=prompt)
 
     @function_tool()
     async def record_project_summary(self, context: RunContext, summary: str) -> str:
@@ -485,13 +503,17 @@ async def entrypoint(ctx: agents.JobContext) -> None:
     meta = _parse_dispatch_metadata(ctx)
     role = meta.get("role") or os.getenv("TARGET_ROLE", "AI/ML Engineer").strip()
     focus_track = meta.get("focus", "").strip()
-    resume_context = " ".join(meta.get("resume_summary", "").split())[:600]
+    raw_resume = (meta.get("resume_text") or meta.get("resume_summary") or "").strip()
     raw_diff = meta.get("difficulty", "").strip().lower()
     difficulty = (
         Difficulty(raw_diff)
         if raw_diff in {d.value for d in Difficulty}
         else Difficulty.INTERMEDIATE
     )
+
+    resume_profile = await parse_resume_text(raw_resume) if raw_resume else None
+    resume_context = resume_profile.summary if resume_profile else ""
+    extra_keyterms = resume_profile.keyterms if resume_profile else None
 
     publisher = TelemetryPublisher(ctx.room)
     recorder = LatencyRecorder(
@@ -503,22 +525,25 @@ async def entrypoint(ctx: agents.JobContext) -> None:
         role=role,
         focus_track=focus_track,
         resume_context=resume_context,
+        resume_profile=resume_profile,
         difficulty=difficulty,
     )
     logger.info(
-        "Starting Voxora | agent=%s room=%s role=%s focus=%r difficulty=%s telemetry=%s",
+        "Starting Voxora | agent=%s room=%s role=%s focus=%r difficulty=%s resume=%s extra_keyterms=%d telemetry=%s",
         _AGENT_NAME,
         ctx.room.name,
         state.role,
         state.focus_track,
         state.difficulty.value,
+        resume_profile.source if resume_profile else "none",
+        len(extra_keyterms or []),
         recorder.log_path,
     )
 
     session = AgentSession(
         userdata=state,
         vad=silero.VAD.load(),
-        stt=_build_stt(),
+        stt=_build_stt(extra_keyterms=extra_keyterms),
         llm=_build_llm(recorder),
         tts=_build_tts(),
         turn_handling=_build_turn_handling(),
@@ -564,6 +589,8 @@ async def entrypoint(ctx: agents.JobContext) -> None:
             "difficulty": state.difficulty.value,
         },
     )
+    if resume_profile is not None:
+        publisher.emit("resume_parsed", resume_profile.compact_summary_dict())
 
 
 if __name__ == "__main__":

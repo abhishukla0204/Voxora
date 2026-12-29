@@ -11,7 +11,7 @@
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=next.js&logoColor=white)
 ![Deepgram](https://img.shields.io/badge/Deepgram-Nova--3_%7C_Aura--2-13EF93?logoColor=black)
 ![Groq + Gemini](https://img.shields.io/badge/LLM-Groq_%2B_Gemini_Failover-F55036)
-![Unit Tests](https://img.shields.io/badge/Unit_Tests-11%2F11_Passing-2ea44f)
+![Unit Tests](https://img.shields.io/badge/Unit_Tests-14%2F14_Passing-2ea44f)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-voxora--gilt.vercel.app-2dd4bf?logo=vercel&logoColor=white)](https://voxora-gilt.vercel.app/)
 
 <br />
@@ -43,6 +43,7 @@ https://github.com/user-attachments/assets/7941da7b-6280-4bee-b781-6645d5b5cbbc
 | **Domain-Boosted Streaming STT** | Deepgram `Nova-3` streaming speech-to-text configured with 35 curated AI/ML keyterms (`PyTorch`, `LoRA`, `QLoRA`, `RLHF`, `DPO`, `FAISS`, `HNSW`, `KV cache`, `ONNX`, `vLLM`, `CUDA`) for higher jargon recall. |
 | **Quote-Verified Rubric Grading** | Post-interview evaluator grades 5 AI/ML rubric dimensions into Pydantic v2 JSON via Gemini failover (`gemini-3.5-flash-lite → gemini-3.8-flash → Groq`) and **deterministically audits every cited quote** verbatim against the candidate transcript. |
 | **Live Telemetry Waterfall** | Streams `eou`, `llm`, `tts`, `interruption`, `phase_changed`, `difficulty_changed`, `transcript_turn`, and `scorecard_ready` over LiveKit data channels (`voxora.telemetry`) into a collapsible studio debug drawer. |
+| **Resume-Tailored Interviews** | Accepts a text-based PDF (`unpdf` serverless route, 4 MB max, scanned/encrypted PDF fallback prompt) or pasted resume text (`≤ 8,000` chars). Structured once inside the Python worker via `Gemini → Groq` failover (SHA-256 cached, never stored), injecting only phase-relevant slices per turn and dynamically boosting Deepgram STT keyterms with the candidate's own project/stack terms. |
 | **Offline Evaluation Harness** | Reproducible scripts for cross-session p50/p95 latency & TPM reporting, synthetic grader calibration (`high > mid > low`), and Deepgram `Nova-3` WER / ML-keyterm recall comparisons. |
 
 ---
@@ -52,7 +53,8 @@ https://github.com/user-attachments/assets/7941da7b-6280-4bee-b781-6645d5b5cbbc
 ```mermaid
 flowchart TB
     subgraph Client["Web Studio UI (Next.js 15 on Vercel)"]
-        Lobby["Lobby (4 AI/ML Tracks + Depth + Optional Blurb)"]
+        Lobby["Lobby (4 AI/ML Tracks + Depth + Optional Resume PDF/Text)"]
+        ResumeAPI["POST /api/resume (unpdf Text Extraction)"]
         Room["Live WebRTC Interview Room + BarVisualizer"]
         Drawer["Collapsible Telemetry Waterfall Drawer"]
         Score["Evidence-Grounded Scorecard View (JSON / MD)"]
@@ -66,9 +68,10 @@ flowchart TB
     end
 
     subgraph Worker["Python Voice Agent Worker (LiveKit Agents 1.9.7)"]
+        ResumeParser["Resume Parser (Gemini -> Groq + Keyterm Merge)"]
         VAD["Silero VAD + Adaptive Interruption"]
         EOT["Semantic TurnDetector (v1 / v1-mini)"]
-        STT["Deepgram Nova-3 STT (35 ML Keyterms)"]
+        STT["Deepgram Nova-3 STT (ML + Resume Keyterms)"]
         Mem["Rolling Memory Compactor (on_user_turn_completed)"]
         FSM["4-Phase Agent State Machine (Handoff Tools)"]
         LLM["Groq LLM -> Gemini FallbackAdapter"]
@@ -83,8 +86,14 @@ flowchart TB
         Evals["evals/ (Latency, Calibration, WER Harness)"]
     end
 
+    Lobby --> ResumeAPI
+    ResumeAPI --> Lobby
     Lobby --> TokenAPI
     TokenAPI --> RTC
+    RTC --> ResumeParser
+    ResumeParser --> STT
+    ResumeParser --> FSM
+    ResumeParser --> DC_Tel
     Room <-->|"Streaming Audio"| RTC
     RTC <--> VAD
     VAD --> EOT
@@ -147,12 +156,13 @@ Measured via [`agent/evals/run_grader_eval.py`](agent/evals/run_grader_eval.py) 
 | **Conversation memory compaction** | Deterministic extractive summary | Adds `<8 ms` (`4.5 ms` p50) and zero extra LLM calls, keeping prompt growth bounded under tight TPM budgets while preserving the full transcript separately for grading. |
 | **LLM-as-a-Judge reliability** | Pydantic v2 + verbatim quote audit + failover chain | Prevents fabricated rubric evidence by verifying every quote programmatically (`verified_ratio`), and persists the transcript *before* calling external APIs. |
 | **Worker placement** | LiveKit Cloud `ap-south` (Mumbai) | Minimizes browser↔SFU↔worker WebRTC RTT locally; remaining E2E latency is dominated by cross-region STT/TTS finalization. |
+| **Resume PDF parsing** | Extract text in Vercel (`unpdf`), structure in `agent/` | Keeps all LLM API keys strictly inside LiveKit Cloud Secrets, avoids wasted API calls on abandoned uploads, and fails gracefully to text paste for scanned/image-only PDFs. |
 
 ---
 
 ## Interview Tracks & Rubric Dimensions
 
-- **Tracks (zero sign-in required):** *Applied LLM & RAG*, *ML Systems & Inference*, *Core ML & Deep Learning*, *Computer Vision* — each supports starting depth (`Foundational` / `Intermediate` / `Advanced`) and an optional project/resume blurb passed through `RoomAgentDispatch` metadata.
+- **Tracks (zero sign-in required):** *Applied LLM & RAG*, *ML Systems & Inference*, *Core ML & Deep Learning*, *Computer Vision* — each supports starting depth (`Foundational` / `Intermediate` / `Advanced`) and an optional text PDF upload or pasted resume (`≤ 8,000` chars) passed ephemerally through `RoomAgentDispatch` metadata.
 - **Graded Rubric (1–5 scale):**
   1. `problem_framing_and_ml_intuition`
   2. `modeling_and_architecture_depth`
@@ -171,13 +181,15 @@ Voxora/
 │   ├── state.py                    # Deterministic interview state machine & verbatim transcript
 │   ├── memory.py                   # Zero-latency rolling context compaction
 │   ├── prompts.py                  # Phase-specific voice prompts + 35 ML keyterms
+│   ├── resume.py                   # Structured resume parser, cache & STT keyterm merge
 │   ├── grader.py                   # Rubric grader w/ failover chain & quote audit
 │   ├── metrics.py                  # speech_id-correlated telemetry & p50/p95 JSONL logs
 │   ├── telemetry.py                # LiveKit voxora.telemetry data-channel publisher
 │   ├── evals/                      # Latency analyzer, grader calibration & WER harness
-│   └── tests/                      # Offline unit tests (11/11 passing)
+│   └── tests/                      # Offline unit tests (14/14 passing)
 └── web/                            # Next.js 15 App Router WebRTC studio UI (Tailwind v4)
     └── src/
+        ├── app/api/resume/route.ts # Serverless text-PDF extraction (unpdf)
         ├── app/api/token/route.ts  # LiveKit JWT + explicit RoomAgentDispatch endpoint
         └── components/             # Lobby, InterviewRoom, TelemetryDrawer, ScorecardView
 ```

@@ -239,11 +239,21 @@ async def grade_interview(
 
     candidates = _select_grader_candidates()
     transcript_text = state.format_transcript()
+    resume_section = ""
+    if state.resume_profile is not None and hasattr(state.resume_profile, "render_for_grader"):
+        rendered = state.resume_profile.render_for_grader()
+        if rendered:
+            resume_section = (
+                f"\nCANDIDATE RESUME CONTEXT (check whether claimed skills/metrics were "
+                f"actually defended verbally — never treat resume claims as spoken evidence):\n"
+                f"{rendered}\n"
+            )
     user_prompt = (
         f"Target role: {state.role}\n"
         f"Phases completed: {' -> '.join(state.phase_history)}\n"
         f"Topics covered: {', '.join(state.topics_covered) or 'none logged'}\n"
-        f"Project summary: {state.project_summary or 'not recorded'}\n\n"
+        f"Project summary: {state.project_summary or 'not recorded'}\n"
+        f"{resume_section}\n"
         f"FULL TRANSCRIPT:\n{transcript_text}\n"
     )
 
